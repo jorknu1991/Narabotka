@@ -145,10 +145,10 @@ body.noarc #v-fleet .ewd,body.noarc #grid{display:none}
 .stk{flex:1 1 160px;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px 16px;display:flex;align-items:baseline;gap:12px}
 .stk b{font-family:"B612 Mono",monospace;font-size:34px;font-weight:400}
 .stk span{color:var(--dim);font-size:14px}
-.stk.ok b{color:var(--g)}.stk.te b{color:var(--a)}.stk.fa b{color:var(--r)}
+.stk.ok b{color:var(--g)}.stk.ns b{color:#ff7b4b}.stk.te b{color:var(--a)}.stk.fa b{color:var(--r)}
 .duty{margin-top:12px;background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--dim)}
 .duty b{font-weight:400;color:var(--ink)}
-.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
 @media(max-width:900px){.cols{grid-template-columns:1fr}}
 .col{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:10px}
 .col h3{margin:2px 4px 10px;font-size:15px;font-weight:400;display:flex;gap:8px;align-items:center}
@@ -171,13 +171,14 @@ body.noarc #v-fleet .ewd,body.noarc #grid{display:none}
 .tg-vsu{color:#36cfff;border-color:#185a73;background:#06202b}
 .tg-kom{color:#d77bff;border-color:#5b2c6e;background:#1f0d27}
 .cbadge{font-size:11px;padding:1px 6px;border-radius:4px;border:1px solid;margin-left:4px}
-.cbadge.te{color:var(--a);border-color:#6b4a10}.cbadge.fa{color:var(--r);border-color:#6e2328}
+.cbadge.te{color:var(--a);border-color:#6b4a10}.cbadge.ns{color:#ff7b4b;border-color:#6e3417}.cbadge.fa{color:var(--r);border-color:#6e2328}
 </style>
 <section id="v-st" class="hid">
   <div class="stsum" id="stSum"></div>
   <div class="duty" id="duty"></div>
   <div class="cols">
     <div class="col okc"><h3><i style="background:var(--g)"></i>Исправные</h3><div class="lst" id="cOk"></div></div>
+    <div class="col"><h3><i style="background:#ff7b4b"></i>Не исправные</h3><div class="lst" id="cNs"></div></div>
     <div class="col"><h3><i style="background:var(--a)"></i>В ТЭЧ</h3><div class="lst" id="cTe"></div></div>
     <div class="col"><h3><i style="background:var(--r)"></i>На заводе</h3><div class="lst" id="cFa"></div></div>
   </div>
@@ -196,7 +197,9 @@ body.noarc #v-fleet .ewd,body.noarc #grid{display:none}
 .oh li{display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid #18222d;font-size:14px}
 .oh li span{margin-right:auto}
 .oh li .x{width:36px;height:36px;font-size:20px}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media(max-width:600px){.seg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.seg button.on[data-s=ns]{background:#2b1408;border-color:#ff7b4b;color:#ff7b4b}
 .seg button{min-height:50px;border-radius:6px;border:1px solid var(--ln);background:#0a1016;color:var(--dim);font-size:15px}
 .seg button.on[data-s=ok]{background:#0b2416;border-color:var(--g);color:var(--g)}
 .seg button.on[data-s=te]{background:#2a1d05;border-color:var(--a);color:var(--a)}
@@ -392,7 +395,7 @@ tr.yr td.n,tr.mo td.n{color:inherit}
   <form class="dlg" id="sForm" style="width:min(600px,100%)">
     <div class="dh"><h3 id="sTitle"></h3><button type="button" class="x" data-close aria-label="Закрыть">×</button></div>
     <div class="db">
-      <div class="f"><div class="l">Состояние</div><div class="seg" id="sSeg"><button type="button" data-s="ok">Исправен</button><button type="button" data-s="te">В ТЭЧ</button><button type="button" data-s="fa">На заводе</button></div></div>
+      <div class="f"><div class="l">Состояние</div><div class="seg" id="sSeg"><button type="button" data-s="ok">Исправен</button><button type="button" data-s="ns">Не исправен</button><button type="button" data-s="te">В ТЭЧ</button><button type="button" data-s="fa">На заводе</button></div></div>
       <div class="f" id="sTagsF"><div class="l">Метки (можно несколько)</div><div class="tgsel" id="sTags"></div></div>
       <div class="g4">
         <div class="f"><label for="sT">Бортовой техник</label><select id="sT" class="big"></select></div>
@@ -655,15 +658,15 @@ $('#bBody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]'
 const TAGS=[['ovp','ОВП'],['med','МЕД'],['pss','ПСС'],['vsu','ВСУ'],['kom','КОМАНДИРОВКА']];
 const DEFST={2:'fa',3:'fa'};
 function stOf(n){const o=S.st['b'+n];return o?{s:o.s||'ok',tags:Array.isArray(o.tags)?o.tags:[],t:o.t||'',d:o.d||'',nt:o.nt||'',by:o.by||'',ts:o.ts||0}:{s:DEFST[n]||'ok',tags:[],t:'',d:'',nt:''}}
-function stBadge(n){const s=stOf(n).s;return s==='ok'?'':`<span class="cbadge ${s}">${s==='te'?'ТЭЧ':'ЗАВОД'}</span>`}
+function stBadge(n){const s=stOf(n).s;return s==='ok'?'':`<span class="cbadge ${s}">${({te:'ТЭЧ',fa:'ЗАВОД',ns:'НЕИСПР.'})[s]||''}</span>`}
 const sur=t=>String(t||'').trim().split(/\s+/)[0]||'';
 const tagH=tags=>tags.length?`<div class="tags">${TAGS.filter(x=>tags.includes(x[0])).map(x=>`<span class="tag tg-${x[0]}">${x[1]}</span>`).join('')}</div>`:'';
-function renderSt(){const g={ok:[],te:[],fa:[]};for(let n=1;n<=16;n++)g[stOf(n).s].push(n);
- $('#stSum').innerHTML=`<div class="stk ok"><b>${g.ok.length}</b><span>исправных</span></div><div class="stk te"><b>${g.te.length}</b><span>в ТЭЧ</span></div><div class="stk fa"><b>${g.fa.length}</b><span>на заводе</span></div>`;
+function renderSt(){const g={ok:[],ns:[],te:[],fa:[]};for(let n=1;n<=16;n++)(g[stOf(n).s]||g.ok).push(n);
+ $('#stSum').innerHTML=`<div class="stk ok"><b>${g.ok.length}</b><span>исправных</span></div><div class="stk ns"><b>${g.ns.length}</b><span>не исправных</span></div><div class="stk te"><b>${g.te.length}</b><span>в ТЭЧ</span></div><div class="stk fa"><b>${g.fa.length}</b><span>на заводе</span></div>`;
  $('#duty').innerHTML=TAGS.map(([k,l])=>{const b=g.ok.filter(n=>stOf(n).tags.includes(k));return `<span><span class="tag tg-${k}">${l}</span> ${b.length?b.map(n=>`<b class="mono">${pad(n)}</b>${stOf(n).t?' ('+esc(sur(stOf(n).t))+')':''}`).join(', '):'—'}</span>`}).join('');
  const card=n=>{const o=stOf(n);return `<button class="sc" data-s="${n}"><div class="t"><b>${pad(n)}</b><small>S/N ${esc(BT[n].sn)}</small></div>${o.s==='ok'?tagH(o.tags):''}${o.t?`<div class="who">Борт. техник: <b>${esc(o.t)}</b></div>`:''}${o.s!=='ok'&&o.d?`<div class="nt2">с ${esc(dRu(o.d))}</div>`:''}${o.nt?`<div class="nt2">${esc(o.nt)}</div>`:''}${o.by?`<small class="by">изм. ${esc(o.by)} · ${tStr(o.ts)}</small>`:''}</button>`};
  const emp='<div class="empty">Нет бортов</div>';
- $('#cOk').innerHTML=g.ok.map(card).join('')||emp;$('#cTe').innerHTML=g.te.map(card).join('')||emp;$('#cFa').innerHTML=g.fa.map(card).join('')||emp}
+ $('#cOk').innerHTML=g.ok.map(card).join('')||emp;$('#cNs').innerHTML=g.ns.map(card).join('')||emp;$('#cTe').innerHTML=g.te.map(card).join('')||emp;$('#cFa').innerHTML=g.fa.map(card).join('')||emp}
 document.querySelector('.cols').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)openSt(+b.dataset.s)});
 let sN=0,sE=null;
 $('#sTags').innerHTML=TAGS.map(([k,l])=>`<button type="button" class="tag tg-${k}" data-tg="${k}">${l}</button>`).join('');
@@ -676,7 +679,7 @@ function openSt(n){if(!ME){toast('Сначала выберите свой пр�
 $('#sSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s!==sE.s&&b.dataset.s!=='ok'&&!$('#sD').value)$('#sD').value=today();sE.s=b.dataset.s;sPaint()});
 $('#sTags').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.tg;sE.tags=sE.tags.includes(k)?sE.tags.filter(x=>x!==k):sE.tags.concat(k);sPaint()});
 $('#sForm').addEventListener('submit',e=>{e.preventDefault();const o={s:sE.s,tags:sE.s==='ok'?sE.tags:[],t:$('#sT').value,d:$('#sD').value,nt:$('#sNt').value.trim(),...stamp()};
- S.st['b'+sN]=o;saveLocal();if(db)db.doc('status/b'+sN).set(o).catch(()=>toast('Облако недоступно',1));hide('#ovS');render();toast('Борт '+pad(sN)+': '+({ok:'исправен',te:'в ТЭЧ',fa:'на заводе'})[o.s])});
+ S.st['b'+sN]=o;saveLocal();if(db)db.doc('status/b'+sN).set(o).catch(()=>toast('Облако недоступно',1));hide('#ovS');render();toast('Борт '+pad(sN)+': '+({ok:'исправен',ns:'не исправен',te:'в ТЭЧ',fa:'на заводе'})[o.s])});
 
 // --- oil ---
 const OIL={fh:{s:'Гидрожидкость',sh:'ГЖ',d:1461},red:{s:'Масло редукторов',sh:'редукторы',d:1461},eng:{s:'Масло двигателей',sh:'двигатели',d:366},sh:{s:'Шарниры',sh:'шарниры',d:730,m:803}};
@@ -720,7 +723,7 @@ $('#pForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#pName')
 paintMe();
 
 // --- feed & notifications ---
-const SL={ok:'исправен',te:'в ТЭЧ',fa:'на заводе'};
+const SL={ok:'исправен',ns:'НЕ ИСПРАВЕН',te:'в ТЭЧ',fa:'на заводе'};
 function events(){const ev=[];
  for(const e of Object.values(S.entries)){if(e.ts)ev.push({ts:e.ts,by:e.by,f:e.f,txt:`внёс наработку: борт ${pad(e.b)} · ${dRu(e.d)} · воздух ${hm(e.a)} · земля ${hm(e.g)} · пос. ${e.l}${e.f?' · НЕИСПРАВНОСТЬ: '+e.nt:''}`});
   if(e.uts)ev.push({ts:e.uts,by:e.ub,txt:`${e.del?'удалил':'изменил'} запись: борт ${pad(e.b)} · ${dRu(e.d)} · воздух ${hm(e.a)}`})}
@@ -760,7 +763,7 @@ $('#bCsv').addEventListener('click',()=>{const q=v=>'"'+String(v??'').replace(/"
  allRows().forEach(r=>lines.push([q(dRu(r.d)),r.b,BT[r.b].sn,hm(r.a),hm(r.g),String(r2(num(r.n1))).replace('.',','),r2(num(r.n2)),r.l,q(r.t),r.f?'да':'',q(r.nt),r.arch?'Excel':'Программа'].join(';')));
  saveFile('zhurnal_H215_'+today()+'.csv','﻿'+lines.join('\r\n'),'text/csv')});
 $('#bImp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- try{const j=JSON.parse(await f.text());let add=0;(j.entries||[]).forEach(x=>{if(x&&x.id&&x.b>=1&&x.b<=16&&!S.entries[x.id]){const o={id:String(x.id),ts:+x.ts||Date.now(),by:String(x.by||''),d:String(x.d||''),b:+x.b,a:+x.a||0,g:+x.g||0,n1:num(x.n1),n2:num(x.n2),l:+x.l||0,t:String(x.t||''),nt:String(x.nt||''),f:x.f?1:0};putEntry(o);add++}});
+ try{const j=JSON.parse(await f.text());if(j&&Array.isArray(j.boards)){importArchive(j);return}let add=0;(j.entries||[]).forEach(x=>{if(x&&x.id&&x.b>=1&&x.b<=16&&!S.entries[x.id]){const o={id:String(x.id),ts:+x.ts||Date.now(),by:String(x.by||''),d:String(x.d||''),b:+x.b,a:+x.a||0,g:+x.g||0,n1:num(x.n1),n2:num(x.n2),l:+x.l||0,t:String(x.t||''),nt:String(x.nt||''),f:x.f?1:0};putEntry(o);add++}});
   (j.techs||[]).forEach(t=>{t=String(t);if(t&&!S.techs.includes(t))S.techs.push(t)});saveTechs();
   if(j.mx&&typeof j.mx==='object')for(const [k,o] of Object.entries(j.mx))if(/^b\d+$/.test(k)&&!S.mx[k]){S.mx[k]=o;if(db)db.doc('mx/'+k).set(o).catch(()=>{})}
   if(j.st&&typeof j.st==='object')for(const [k,o] of Object.entries(j.st))if(/^b\d+$/.test(k)&&o&&!S.st[k]){S.st[k]=o;if(db)db.doc('status/'+k).set(o).catch(()=>{})}
@@ -774,13 +777,14 @@ if(!ME)setTimeout(()=>{if(!ME)openProf()},1500);
 
 // --- archive import ---
 $('#arcImp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
- let j;try{j=JSON.parse(await f.text())}catch(err){return toast('Файл не распознан',1)}
+ let j;try{j=JSON.parse(await f.text())}catch(err){return toast('Файл не распознан',1)}importArchive(j)});
+async function importArchive(j){
  if(!j||!Array.isArray(j.boards)||j.boards.length!==16||!j.mx||!Array.isArray(j.oil))return toast('Это не файл архива',1);
  if(!db)return toast('Нет подключения к базе — загрузка архива невозможна',1);
  toast('Загружаю архив…',0,20000);
  try{await db.collection('archive').doc('meta').set({sn:j.boards.map(b=>b.sn),mfg:j.boards.map(b=>b.mfg),mx:j.mx,oil:j.oil,ts:Date.now(),by:ME||'—'});
   for(const b of j.boards)await db.collection('archive').doc('b'+b.n).set({j:JSON.stringify(b.r)});
-  toast('Архив загружен в базу')}catch(err){toast('Ошибка загрузки: проверьте интернет и правила Firestore',1)}});
+  toast('Архив загружен в базу')}catch(err){toast('Ошибка загрузки: проверьте интернет и правила Firestore',1)}}
 
 // --- sync status ---
 let syncErr='',pendW=false;
