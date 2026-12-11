@@ -37,7 +37,37 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body>
+<body class="locked">
+<style>
+#black{position:fixed;inset:0;z-index:400;background:#000}
+#gate{position:fixed;inset:0;z-index:300;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));text-align:center;overflow:auto}
+body.locked header,body.locked main,body.locked #fab{display:none!important}
+#gate img{width:84px;height:84px;border-radius:20px;background:#fff;object-fit:cover}
+#gate h1{margin:0;font-size:20px}
+#gMsg{color:var(--dim);font-size:15px;max-width:340px;min-height:22px}
+#gMsg.err{color:var(--r)}
+.dots{display:flex;gap:16px;margin:4px 0}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--c)}
+.dots i.on{background:var(--c)}
+.kp{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
+.kp button{width:76px;height:76px;border-radius:50%;border:1px solid var(--ln);background:var(--pn2);color:var(--ink);font:400 28px "B612 Mono",monospace}
+.kp button:active{background:var(--c);color:var(--onc)}
+.kp button.tx{font:400 14px "B612",sans-serif;color:var(--c);background:none;border:0}
+#gName{width:min(340px,100%);display:grid;gap:10px}
+#gName input{min-height:52px;font-size:17px;text-align:center}
+.gsp{width:34px;height:34px;border:3px solid var(--ln);border-top-color:var(--c);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<div id="black"></div>
+<div id="gate">
+  <img src="icon-192.png" alt="">
+  <h1 id="gTitle">Наработка флота H215</h1>
+  <div class="gsp" id="gSpin"></div>
+  <div id="gMsg">Подключение…</div>
+  <div class="dots hid" id="gDots"><i></i><i></i><i></i><i></i></div>
+  <div class="kp hid" id="gKp"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="tx" id="gForgot">Забыли код?</button><button>0</button><button class="tx" id="gDelK" aria-label="Стереть">⌫</button></div>
+  <form id="gName" class="hid"><input class="inp" id="gNameIn" placeholder="Фамилия И.О." maxlength="60" autocomplete="off"><button class="btn pri">Продолжить</button></form>
+</div>
 
 <style>
 header{position:sticky;top:0;z-index:20;background:var(--hd);backdrop-filter:blur(6px);border-bottom:1px solid var(--ln)}
@@ -61,6 +91,7 @@ nav.tabs{max-width:1400px;margin:auto;display:flex;gap:4px;padding:0 max(3vw,14p
 nav.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--dim);padding:10px 14px;min-height:44px;white-space:nowrap}
 nav.tabs button.on{color:var(--c);border-bottom-color:var(--c)}
 nav.tabs button{flex:none}
+.cnt{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:var(--r);color:#fff;font-size:12px;padding:0 5px;margin-left:4px}
 #fab{display:none}
 @media(max-width:600px){header{position:static}.clk{display:none}#addBtn{display:none}.hb{gap:10px}.logo b{font-size:16px}
  #fab{display:grid;place-items:center;position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom));z-index:30;width:62px;height:62px;border-radius:50%;border:0;background:var(--c);color:var(--onc);font-size:34px;line-height:1;box-shadow:0 6px 20px #000a}}
@@ -88,11 +119,13 @@ body.noarc #v-fleet .ewd,body.noarc #grid{display:none}
     <button data-t="log">Журнал</button>
     <button data-t="oil">Замена масел</button>
     <button data-t="techs">Бортовые техники</button>
+    <button data-t="acc">Доступ <b id="accN" class="cnt hid"></b></button>
     <button data-t="data">Данные</button>
   </nav>
 </header>
 
 <main>
+<div class="ban hid rqban" id="rqBan"></div>
 <div class="ban hid" id="instBan"></div>
 <div class="ban hid" id="arcBan"><b>Архив флота ещё не загружен в базу.</b> Администратор: откройте вкладку «Данные» и загрузите файл arhiv_H215.json (один раз). Остальным — подождите, архив подтянется автоматически.</div>
 <div class="ban hid" id="cfgBan"><b>База не настроена.</b> В файле config.js на GitHub не вставлена конфигурация Firebase — программа пока работает только на этом телефоне.</div>
@@ -302,6 +335,26 @@ tr.flt-r .nt{color:var(--r)}
   <p class="lg">Нажмите на отметку, чтобы выбрать техников. Нажмите на карточку техника, чтобы внести ВЛК, УМО, проверку и отпуск. ВЛК и проверка действуют 1 год, УМО — 6 месяцев (ВЛК продлевает УМО), отпуск — через год после крайнего.</p>
 </section>
 
+<style>
+.acc{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:12px}
+.ac{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px 14px}
+.ac.rq{border-color:rgba(255,176,32,.6)}.ac.bl{opacity:.7}
+.ac h4{margin:0;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ac .meta{font-size:13px;color:var(--dim);margin-top:4px}
+.ac .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ac .acts .btn{min-height:40px;font-size:14px}
+.sp2{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid}
+.sp2.active{color:var(--g);border-color:rgba(46,224,111,.45)}.sp2.pending,.sp2.reset{color:var(--a);border-color:rgba(255,176,32,.5)}.sp2.locked,.sp2.blocked{color:var(--r);border-color:rgba(255,75,75,.45)}
+.rqban{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+</style>
+<section id="v-acc" class="hid">
+  <div class="box" style="max-width:none">
+    <h2>Доступ к программе</h2>
+    <p>Каждый пользователь привязан к своему телефону и входит по своему коду. Любой пользователь может одобрить новое устройство, сбросить код или закрыть доступ — закрытый телефон сразу теряет доступ и показывает чёрный экран.</p>
+  </div>
+  <div class="acc" id="accList"></div>
+</section>
+
 <section id="v-data" class="hid">
   <div class="box">
     <h2>Резервная копия и выгрузка</h2>
@@ -416,7 +469,7 @@ tr.yr td.n,tr.mo td.n{color:inherit}
   <form class="dlg" id="cForm" style="width:min(460px,100%)">
     <div class="dh"><h3 id="cTitle"></h3></div>
     <div class="db"><p id="cText" style="margin:0;color:var(--dim)"></p><input id="cIn" class="big hid" inputmode="numeric"></div>
-    <div class="df"><span class="sp"></span><button type="button" class="btn" data-close>Отмена</button><button class="btn pri" id="cOk">Подтвердить</button></div>
+    <div class="df"><span class="sp"></span><button type="button" class="btn" data-close>Отмена</button><button class="btn pri" id="cOkB">Подтвердить</button></div>
   </form>
 </div>
 
@@ -468,14 +521,20 @@ tr.yr td.n,tr.mo td.n{color:inherit}
 .fd li.fl span{color:var(--r)}
 </style>
 <div class="ov hid" id="ovP" role="dialog" aria-modal="true">
-  <div class="dlg" style="width:min(720px,100%)">
-    <div class="dh"><h3>Выберите свой профиль</h3><button type="button" class="x" data-close aria-label="Закрыть">×</button></div>
-    <div class="db">
-      <p style="margin:0;color:var(--dim)">Все записи, отметки ТО, замены масел и изменения состояния будут подписаны выбранным профилем. Профиль запоминается на этом устройстве.</p>
-      <div class="pg" id="pList"></div>
-      <form class="row" id="pForm"><input class="inp" id="pName" placeholder="Новый профиль: Фамилия И.О." maxlength="80" autocomplete="off"><button class="btn">Добавить и войти</button></form>
-    </div>
+  <div class="dlg" style="width:min(460px,100%)">
+    <div class="dh"><h3 id="pTitle">Профиль</h3><button type="button" class="x" data-close aria-label="Закрыть">×</button></div>
+    <div class="db"><p id="pInfo" style="margin:0;color:var(--dim)"></p>
+      <button class="btn" id="pPin">Сменить код</button>
+      <button class="btn pri" id="pOut">Выйти (заблокировать)</button></div>
   </div>
+</div>
+<div class="ov hid" id="ovQ" role="dialog" aria-modal="true">
+  <form class="dlg" id="qForm" style="width:min(480px,100%)">
+    <div class="dh"><h3 id="qTitle">Одобрить доступ</h3><button type="button" class="x" data-close aria-label="Закрыть">×</button></div>
+    <div class="db"><p id="qInfo" style="margin:0;color:var(--dim)"></p>
+      <div class="f"><label for="qName">Профиль (кто это)</label><select id="qName" class="big"></select></div></div>
+    <div class="df"><span class="sp"></span><button type="button" class="btn" data-close>Отмена</button><button class="btn pri">Одобрить</button></div>
+  </form>
 </div>
 <div class="ov hid" id="ovF" role="dialog" aria-modal="true">
   <div class="dlg" style="width:min(720px,100%)">
@@ -537,12 +596,12 @@ tr.yr td.n,tr.mo td.n{color:inherit}
 {
 const BLANK={boards:Array.from({length:16},(_,i)=>({n:i+1,sn:'—',mfg:'',r:[]})),mx:{fh10:Array(16).fill(0),fh25:Array(16).fill(0),fh50:Array(16).fill(0),asb:Array(16).fill(0)},oil:Array.from({length:16},()=>({type:'',fh:'',red:'',eng:'',sh:''}))};
 let BASE=BLANK,ARC_OK=false;
-try{const j=JSON.parse(localStorage.getItem('h215_base')||'null');if(j&&j.boards&&j.boards.length===16){BASE=j;ARC_OK=true}}catch(e){}
+try{['h215_base','h215_naryad_v1','h215_me'].forEach(k=>localStorage.removeItem(k))}catch(e){}
 const LIM={fh10:10,fh25:25,fh50:50,asb:250};
 const LBL={fh10:'10 FH',fh25:'25 FH',fh50:'50 FH',asb:'ASB 250'};
 const DAYS14=14;
 const LS='h215_naryad_v1',LSME='h215_me';
-let ME='',SEEN=0;try{ME=localStorage.getItem(LSME)||'';SEEN=+localStorage.getItem(LSME+'_seen')||0}catch(e){}
+let ME='',SEEN=0,UID='',MEM=null,MEMBERS={},unlocked=false;try{SEEN=+localStorage.getItem(LSME+'_seen')||0}catch(e){}
 const ents=()=>Object.values(S.entries).filter(e=>!e.del&&!e.ov);
 const stamp=()=>({by:ME||'—',ts:Date.now()});
 const tStr=ts=>{if(!ts)return '';const d=new Date(ts);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
@@ -558,9 +617,8 @@ function parseHM(s){s=String(s||'').trim();if(!s)return 0;let m=s.match(/^(\d{1,
  if(/^\d{1,5}$/.test(s)){const h=s.length>2?+s.slice(0,-2):0,mm=+s.slice(-2);return mm<60?h*60+mm:NaN}return NaN}
 
 let S={entries:{},techs:[],mx:{},last:{},st:{},oil:{},people:{},marks:null,btags:null};
-try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j)S=Object.assign(S,j)}catch(e){}
 S.st=S.st||{};S.oil=S.oil||{};S.people=S.people||{};
-const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const saveLocal=()=>{}; // данные на телефоне не сохраняются — только в базе
 let db=null,dl=null;
 
 // --- archive (from Excel) ---
@@ -589,7 +647,7 @@ function remOf(n,k,t){return LIM[k]*60-(t.a-mxDone(n,k))}
 let view='fleet';
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.t;
  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
- ['fleet','st','log','oil','techs','data'].forEach(v=>$('#v-'+v).classList.toggle('hid',v!==view));render()});
+ ['fleet','st','log','oil','techs','acc','data'].forEach(v=>$('#v-'+v).classList.toggle('hid',v!==view));render()});
 
 // --- theme ---
 const SUN='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -864,14 +922,12 @@ $('#oForm').addEventListener('submit',e=>{e.preventDefault();const d=$('#oD').va
 // --- profiles ---
 let profCb=null;
 const ini=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase();
-function paintMe(){$('#meLbl').textContent=ME?'Профиль: '+ME:'Профиль не выбран — нажмите'}
-function paintProf(){sortT();$('#pList').innerHTML=S.techs.length?S.techs.map(n=>`<button type="button" data-p="${esc(n)}" class="${n===ME?'on':''}"><span class="av">${esc(ini(n))}</span><span>${esc(n)}</span></button>`).join(''):'<div class="empty">Профилей пока нет — добавьте свой ниже</div>'}
-function openProf(cb){profCb=cb||null;paintProf();show('#ovP')}
-function setMe(n){ME=n;NOTE=Date.now();try{localStorage.setItem(LSME,n)}catch(e){}paintMe();hide('#ovP');toast('Вы вошли как '+n);render();const cb=profCb;profCb=null;if(cb)cb()}
+function paintMe(){$('#meLbl').textContent=ME?'Профиль: '+ME:''}
+function paintProf(){}
+function openProf(){if(!unlocked)return;$('#pTitle').textContent=ME||'Профиль';$('#pInfo').textContent='Этот телефон привязан к профилю «'+ME+'». Сменить профиль может только другой пользователь во вкладке «Доступ».';show('#ovP')}
 $('#logoBtn').addEventListener('click',()=>openProf());
-$('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)setMe(b.dataset.p)});
-$('#pForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#pName').value.trim().replace(/\s+/g,' ');if(!v)return;$('#pName').value='';if(!S.techs.includes(v)){S.techs.push(v);saveTechs()}setMe(v)});
-paintMe();
+$('#pOut').addEventListener('click',()=>location.reload());
+$('#pPin').addEventListener('click',()=>{hide('#ovP');ask('Сменить код?','Программа закроется, и вы зададите новый код из 4 цифр.',null,async()=>{try{await db.doc('pins/'+UID).delete();location.reload()}catch(e){toast('Нет связи с базой',1)}})});
 
 // --- feed & notifications ---
 const SL={ok:'исправен',ns:'НЕ ИСПРАВЕН',te:'в ТЭЧ',fa:'на заводе'};
@@ -882,6 +938,7 @@ function events(){const ev=[];
  for(const [k,o] of Object.entries(S.oil))for(const h of (o&&o.h)||[])if(h.ts&&OIL[h.k])ev.push({ts:h.ts,by:h.by,txt:`замена: ${OIL[h.k].s} · борт ${pad(k.slice(1))} · ${dRu(h.d)}`});
  for(const [k,o] of Object.entries(S.mx))for(const m of Object.keys(LIM))if(o&&o[m+'_ts'])ev.push({ts:o[m+'_ts'],by:o[m+'_by'],txt:`отметил ${LBL[m]}: борт ${pad(k.slice(1))} при ${hm(o[m])}`});
  for(const p of Object.values(S.people||{}))if(p&&p.ts)ev.push({ts:p.ts,by:p.by,txt:`обновил данные: ${p.name} (ВЛК, УМО, проверка, отпуск)`});
+ for(const m of Object.values(MEMBERS))if(m.act&&m.act.ts)ev.push({ts:m.act.ts,by:m.act.by,txt:m.act.txt});
  if(S.marksTs)ev.push({ts:S.marksTs.ts,by:S.marksTs.by,txt:'отметки техников: '+(marksList().map(m=>m.name+' — '+((m.techs||[]).map(sur).join(', ')||'никого')).join('; ')||'нет')});
  if(S.tagsTs)ev.push({ts:S.tagsTs.ts,by:S.tagsTs.by,txt:'изменил метки бортов: '+tagsList().map(x=>x.name).join(', ')});
  return ev.sort((a,b)=>b.ts-a.ts)}
@@ -902,7 +959,7 @@ document.querySelectorAll('.ov').forEach(o=>{o.addEventListener('click',e=>{if(e
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const o=[...document.querySelectorAll('.ov:not(.hid)')].pop();if(o)hide('#'+o.id)}
  if((e.ctrlKey||e.metaKey)&&e.key==='Enter'&&!$('#ovE').classList.contains('hid'))submitEntry(false)});
 let cCb=null;
-function ask(title,text,inp,cb){$('#cTitle').textContent=title;$('#cText').textContent=text;$('#cIn').classList.toggle('hid',inp==null);$('#cIn').value=inp??'';cCb=cb;show('#ovC');setTimeout(()=>(inp!=null?$('#cIn'):$('#cOk')).focus(),30)}
+function ask(title,text,inp,cb){$('#cTitle').textContent=title;$('#cText').textContent=text;$('#cIn').classList.toggle('hid',inp==null);$('#cIn').value=inp??'';cCb=cb;show('#ovC');setTimeout(()=>(inp!=null?$('#cIn'):$('#cOkB')).focus(),30)}
 $('#cForm').addEventListener('submit',e=>{e.preventDefault();hide('#ovC');if(cCb)cCb($('#cIn').value)});
 let tt;function toast(m,err,ms){const t=$('#toast');t.textContent=m;t.className='on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',ms||2600)}
 
@@ -927,10 +984,9 @@ $('#bImp').addEventListener('change',async e=>{const f=e.target.files[0];e.targe
   if(j.oil&&typeof j.oil==='object')for(const [k,o] of Object.entries(j.oil))if(/^b\d+$/.test(k)&&o&&Array.isArray(o.h)){const cur={...(S.oil[k]||{h:[]})};const ids=new Set((cur.h||[]).map(x=>x.id));cur.h=(cur.h||[]).concat(o.h.filter(x=>x&&x.id&&!ids.has(x.id)&&OIL[x.k]&&/^\d{4}-\d\d-\d\d$/.test(x.d)).map(x=>({id:String(x.id),k:x.k,d:x.d,nt:String(x.nt||''),ts:+x.ts||0,by:String(x.by||'')})));if(o.type&&!cur.type)cur.type=String(o.type);S.oil[k]=cur;if(db)db.doc('oil/'+k).set(cur).catch(()=>{})}
   saveLocal();render();toast('Загружено новых записей: '+add)}catch(err){toast('Файл не распознан',1)}});
 
-function render(){{const m=ovMap(),sig=Object.values(m).map(e=>e.id+(e.uts||e.ts)).join();if(sig!==OVSIG)rebuildArch()}checkNew();if(view==='fleet')renderFleet();if(view==='st')renderSt();if(view==='oil')renderOil();if(view==='log')renderLog();if(view==='techs')renderTechs();if(view==='data')renderData();
+function render(){{const m=ovMap(),sig=Object.values(m).map(e=>e.id+(e.uts||e.ts)).join();if(sig!==OVSIG)rebuildArch()}checkNew();if(view==='fleet')renderFleet();if(view==='st')renderSt();if(view==='oil')renderOil();if(view==='log')renderLog();if(view==='techs')renderTechs();if(view==='data')renderData();if(view==='acc')renderAcc();renderRq();
  if(!$('#ovB').classList.contains('hid'))renderBoard()}
 renderTechs();render();
-if(!ME)setTimeout(()=>{if(!ME)openProf()},1500);
 
 // --- archive import ---
 $('#arcImp').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
@@ -962,34 +1018,128 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;paintInst
 paintInst();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
+// --- online only ---
+const BLK=()=>{$('#black').classList.remove('hid')};
+let wasOnline=navigator.onLine;
+async function ping(){if(!navigator.onLine)return false;try{const r=await fetch('manifest.json?p='+Date.now(),{cache:'no-store'});return r.ok}catch(e){return false}}
+async function netCheck(){const on=await ping();if(!on){BLK();wasOnline=false}else if(!wasOnline){location.reload()}}
+addEventListener('offline',()=>{BLK();wasOnline=false});
+addEventListener('online',()=>setTimeout(netCheck,800));
+setInterval(netCheck,20000);
+// --- auto-lock ---
+let hidAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(unlocked&&Date.now()-hidAt>60000)location.reload()});
+
+async function wipe(){try{localStorage.clear()}catch(e){}try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}S.entries={};document.body.classList.add('locked');$('#gate').classList.add('hid');BLK()}
+
+// --- gate ---
+let gs='',buf='',first='',PIN=null,BOOT=false,lf=0;
+const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+function gUI(state,msg,err){gs=state;buf='';$('#gMsg').textContent=msg||'';$('#gMsg').className=err?'err':'';
+ const pad4=['set1','set2','enter'].includes(state);$('#gDots').classList.toggle('hid',!pad4);$('#gKp').classList.toggle('hid',!pad4);
+ $('#gForgot').style.visibility=state==='enter'?'visible':'hidden';$('#gName').classList.toggle('hid',state!=='name');
+ $('#gSpin').classList.toggle('hid',!['load','pending','locked','resetwait'].includes(state));paintDots();if(state==='name')setTimeout(()=>$('#gNameIn').focus(),50)}
+function paintDots(){document.querySelectorAll('#gDots i').forEach((d,i)=>d.classList.toggle('on',i<buf.length))}
+$('#gKp').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.id==='gForgot')return;if(b.id==='gDelK'){buf=buf.slice(0,-1);paintDots();return}if(buf.length>=4)return;buf+=b.textContent;paintDots();if(buf.length===4)setTimeout(pinDone,120)});
+document.addEventListener('keydown',e=>{if(!unlocked&&['set1','set2','enter'].includes(gs)){if(/^\d$/.test(e.key)&&buf.length<4){buf+=e.key;paintDots();if(buf.length===4)setTimeout(pinDone,120)}else if(e.key==='Backspace'){buf=buf.slice(0,-1);paintDots()}}});
+async function pinDone(){const v=buf;
+ if(gs==='set1'){first=v;gUI('set2','Повторите код');return}
+ if(gs==='set2'){if(v!==first){gUI('set1','Коды не совпали. Придумайте код ещё раз',1);return}
+  const s=crypto.getRandomValues(new Uint32Array(2)).join('-'),h=await sha(s+':'+v);
+  try{await db.doc('pins/'+UID).set({h,s});PIN={h,s};
+   if(!MEM){gUI('name',BOOT?'Укажите свою фамилию — её увидят пользователи, которые будут одобрять доступ':'Вы первый пользователь программы. Укажите свою фамилию — вы станете администратором')}
+   else{await db.doc('members/'+UID).update({fails:0,reset:false});MEM={...MEM,fails:0,reset:false};if(MEM.status==='active')unlock();else decide()}}
+  catch(e){gUI('set1','Нет связи с базой. Попробуйте ещё раз',1)}return}
+ if(gs==='enter'){const h=await sha(PIN.s+':'+v);
+  if(h===PIN.h){try{await db.doc('members/'+UID).update({fails:0,seen:Date.now(),dev:devName()})}catch(e){}unlock();return}
+  lf=Math.max(lf,MEM.fails||0)+1;const f=lf;try{if(f>=5){await db.doc('members/'+UID).update({fails:f,status:'locked',reset:true})}else await db.doc('members/'+UID).update({fails:f})}catch(e){}
+  if(f<5)gUI('enter','Неверный код. Осталось попыток: '+(5-f),1)}}
+const devName=()=>/iPhone|iPad/.test(navigator.userAgent)?'iPhone':/Android/.test(navigator.userAgent)?'Android':'Компьютер';
+$('#gForgot').addEventListener('click',async()=>{if(gs!=='enter')return;try{await db.doc('members/'+UID).update({reset:true});gUI('resetwait','Запрос на сброс кода отправлен. Попросите любого пользователя программы открыть вкладку «Доступ» и нажать «Сбросить код» у вашего профиля.')}catch(e){toast('Нет связи',1)}});
+$('#gName').addEventListener('submit',async e=>{e.preventDefault();const n=$('#gNameIn').value.trim().replace(/\s+/g,' ');if(n.length<3)return;
+ const doc={name:n,status:BOOT?'pending':'active',fails:0,reset:false,dev:devName(),ts:Date.now(),seen:Date.now()};
+ try{if(!BOOT){const bt=db.batch();bt.set(db.doc('members/'+UID),doc);bt.set(db.doc('meta/boot'),{ts:Date.now(),by:n});await bt.commit();BOOT=true}else await db.doc('members/'+UID).set(doc);
+  MEM=doc;if(doc.status==='active')unlock();else decide()}catch(err){gUI('name','Не удалось отправить запрос. Проверьте интернет и правила базы',1)}});
+function decide(){if(unlocked){if(!MEM||MEM.status!=='active'){if(MEM&&MEM.status==='blocked'){wipe();return}location.reload();return}if(MEM.name&&MEM.name!==ME){ME=MEM.name;paintMe()}return}
+ if(['set1','set2','name'].includes(gs)&&(!MEM||!PIN))return;
+ if(MEM&&MEM.status==='blocked'){wipe();return}
+ if(!PIN){gUI('set1',MEM&&MEM.status==='active'?'Придумайте новый код из 4 цифр':'Придумайте код из 4 цифр для входа в программу');return}
+ if(!MEM){gUI('name','Укажите свою фамилию — её увидят пользователи, которые будут одобрять доступ');return}
+ if(MEM.status==='pending'){gUI('pending','Запрос доступа отправлен ('+MEM.name+'). Попросите любого пользователя программы открыть вкладку «Доступ» и одобрить ваш телефон.');return}
+ if(MEM.status==='locked'){gUI('locked','Код заблокирован после 5 неверных попыток. Попросите другого пользователя открыть вкладку «Доступ» и нажать «Сбросить код».');return}
+ if(MEM.status==='active'){if(MEM.reset&&gs!=='enter'){gUI('resetwait','Ожидается сброс кода другим пользователем…');return}if(gs!=='enter')gUI('enter','Введите код')}}
+function unlock(){if(unlocked)return;unlocked=true;ME=MEM.name;NOTE=Date.now();paintMe();document.body.classList.remove('locked');$('#gate').classList.add('hid');startData();render()}
+
 // --- Firebase ---
-(function(){
+let FS=null,fail=()=>{};
+(async function(){
+ if(!navigator.onLine){BLK();return}
+ if(!(await ping())){BLK();wasOnline=false;return}
+ $('#black').classList.add('hid');
  const C=window.FB_CONFIG;
- if(!window.firebase||!C||!C.apiKey||/ВСТАВ/.test(C.apiKey)){if(!window.firebase&&C&&C.apiKey&&!/ВСТАВ/.test(C.apiKey)){syncErr='НЕТ СВЯЗИ'}else{$('#cfgBan').classList.remove('hid')}paintSync();return}
+ if(!window.firebase||!C||!C.apiKey||/ВСТАВ/.test(C.apiKey)){gUI('load','База не настроена: в config.js нет конфигурации Firebase.',1);$('#gSpin').classList.add('hid');return}
  try{firebase.initializeApp(C)}catch(e){}
- const fs=firebase.firestore();
- try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
- db=fs;paintSync();
- const fail=err=>{syncErr=(err&&err.code==='permission-denied')?'НЕТ ДОСТУПА':'ОШИБКА БАЗЫ';paintSync()};
- let started=false;
- firebase.auth().onAuthStateChanged(u=>{if(!u){firebase.auth().signInAnonymously().catch(()=>{syncErr=navigator.onLine?'ОШИБКА ВХОДА':'';paintSync()});return}
-  if(started)return;started=true;syncErr='';paintSync();
-  fs.collection('months').onSnapshot({includeMetadataChanges:true},snap=>{syncErr='';pendW=snap.metadata.hasPendingWrites;
-   const m={};snap.docs.forEach(s=>{const v=s.data()||{};for(const [id,e] of Object.entries(v))if(e&&typeof e==='object')m[id]={...e,id}});
-   const pend=Object.values(S.entries).filter(e=>e.p&&!m[e.id]);pend.forEach(e=>m[e.id]=e);S.entries=m;saveLocal();render();paintSync();
-   if(!snap.metadata.fromCache)pend.forEach(e=>fsPut(e).then(()=>{if(S.entries[e.id]){delete S.entries[e.id].p;saveLocal()}}).catch(()=>{}))},fail);
-  fs.doc('settings/techs').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list)){S.techs=s.data().list.slice();saveLocal();renderTechs();render()}},fail);
-  fs.doc('settings/people').onSnapshot(s=>{if(s.exists){S.people={...s.data()};saveLocal();render()}},fail);
-  fs.doc('settings/marks').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list)){const d=s.data();S.marks=d.list;S.marksTs=d.ts?{ts:d.ts,by:d.by}:null;saveLocal();render()}},fail);
-  fs.doc('settings/tags').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list)){const d=s.data();S.btags=d.list;S.tagsTs=d.ts?{ts:d.ts,by:d.by}:null;saveLocal();render()}},fail);
-  fs.collection('status').onSnapshot(snap=>{snap.docs.forEach(s=>{S.st[s.id]={...s.data()}});saveLocal();render()},fail);
-  fs.collection('oil').onSnapshot(snap=>{snap.docs.forEach(s=>{S.oil[s.id]={...s.data()}});saveLocal();render()},fail);
-  fs.collection('mx').onSnapshot(snap=>{snap.docs.forEach(s=>{S.mx[s.id]={...s.data()}});saveLocal();render()},fail);
-  fs.collection('archive').onSnapshot(snap=>{const d={};snap.docs.forEach(s=>d[s.id]=s.data());if(!d.meta)return;
-   const boards=[];for(let n=1;n<=16;n++){if(!d['b'+n])return;let r=[];try{r=JSON.parse(d['b'+n].j)}catch(e){return}boards.push({n,sn:d.meta.sn[n-1],mfg:d.meta.mfg[n-1],r})}
-   BASE={boards,mx:d.meta.mx,oil:d.meta.oil};ARC_OK=true;try{localStorage.setItem('h215_base',JSON.stringify(BASE))}catch(e){}rebuildBase();render()},fail);
+ const fs=firebase.firestore();try{await fs.clearPersistence()}catch(e){}
+ FS=fs;db=fs;paintSync();
+ fail=err=>{if(err&&err.code==='permission-denied'&&unlocked){location.reload();return}syncErr='ОШИБКА БАЗЫ';paintSync()};
+ firebase.auth().onAuthStateChanged(async u=>{if(!u){firebase.auth().signInAnonymously().catch(()=>gUI('load','Не удалось подключиться. Проверьте интернет.',1));return}
+  if(UID)return;UID=u.uid;
+  try{const b=await fs.doc('meta/boot').get();BOOT=b.exists}catch(e){BOOT=true}
+  try{const p=await fs.doc('pins/'+UID).get();PIN=p.exists?p.data():null}catch(e){PIN=null}
+  fs.doc('pins/'+UID).onSnapshot(s=>{PIN=s.exists?s.data():null;if(!PIN&&MEM&&MEM.status==='active'&&!unlocked&&gs==='resetwait')gUI('set1','Код сброшен. Придумайте новый код из 4 цифр');else if(!PIN&&unlocked){}},()=>{});
+  fs.doc('members/'+UID).onSnapshot(s=>{MEM=s.exists?s.data():null;decide()},err=>{if(err&&err.code==='permission-denied')wipe()});
  });
 })();
+function startData(){const fs=FS;
+  fs.collection('members').onSnapshot(snap=>{const prev=Object.keys(MEMBERS).length;const m={};snap.docs.forEach(s=>m[s.id]={...s.data(),uid:s.id});
+   const newRq=Object.values(m).filter(x=>(x.status==='pending'||x.reset)&&!(MEMBERS[x.uid]&&(MEMBERS[x.uid].status==='pending'||MEMBERS[x.uid].reset)));
+   MEMBERS=m;render();if(prev&&newRq.length)toast('Запрос доступа: '+newRq.map(x=>x.name).join(', '),1,7000)},fail);
+  fs.collection('months').onSnapshot({includeMetadataChanges:true},snap=>{syncErr='';pendW=snap.metadata.hasPendingWrites;
+   const m={};snap.docs.forEach(s=>{const v=s.data()||{};for(const [id,e] of Object.entries(v))if(e&&typeof e==='object')m[id]={...e,id}});
+   S.entries=m;render();paintSync()},fail);
+  fs.doc('settings/techs').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list)){S.techs=s.data().list.slice();if(ME&&!S.techs.includes(ME)){S.techs.push(ME);saveTechs()}renderTechs();render()}else if(ME){S.techs=[ME];saveTechs()}},fail);
+  fs.doc('settings/people').onSnapshot(s=>{if(s.exists){S.people={...s.data()};render()}},fail);
+  fs.doc('settings/marks').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list)){const d=s.data();S.marks=d.list;S.marksTs=d.ts?{ts:d.ts,by:d.by}:null;render()}},fail);
+  fs.doc('settings/tags').onSnapshot(s=>{if(s.exists&&Array.isArray(s.data().list)){const d=s.data();S.btags=d.list;S.tagsTs=d.ts?{ts:d.ts,by:d.by}:null;render()}},fail);
+  fs.collection('status').onSnapshot(snap=>{snap.docs.forEach(s=>{S.st[s.id]={...s.data()}});render()},fail);
+  fs.collection('oil').onSnapshot(snap=>{snap.docs.forEach(s=>{S.oil[s.id]={...s.data()}});render()},fail);
+  fs.collection('mx').onSnapshot(snap=>{snap.docs.forEach(s=>{S.mx[s.id]={...s.data()}});render()},fail);
+  fs.collection('archive').onSnapshot(snap=>{const d={};snap.docs.forEach(s=>d[s.id]=s.data());if(!d.meta){ARC_OK=false;rebuildBase();render();return}
+   const boards=[];for(let n=1;n<=16;n++){if(!d['b'+n])return;let r=[];try{r=JSON.parse(d['b'+n].j)}catch(e){return}boards.push({n,sn:d.meta.sn[n-1],mfg:d.meta.mfg[n-1],r})}
+   BASE={boards,mx:d.meta.mx,oil:d.meta.oil};ARC_OK=true;rebuildBase();render()},fail);
+}
+
+// --- access tab ---
+const STL={active:'активен',pending:'ожидает одобрения',locked:'код заблокирован',blocked:'доступ закрыт'};
+const actStamp=txt=>({by:ME,ts:Date.now(),txt});
+function memList(){return Object.values(MEMBERS).sort((a,b)=>{const o={pending:0,locked:1,active:2,blocked:3};return (o[a.status]-o[b.status])||(+!!b.reset- +!!a.reset)||String(a.name).localeCompare(String(b.name),'ru')})}
+function renderRq(){const rq=Object.values(MEMBERS).filter(m=>m.status==='pending'||(m.reset&&m.status!=='blocked'));
+ $('#accN').textContent=rq.length;$('#accN').classList.toggle('hid',!rq.length);
+ const b=$('#rqBan');b.classList.toggle('hid',!rq.length||view==='acc');
+ if(rq.length)b.innerHTML=`<span><b>Запросы доступа:</b> ${rq.map(m=>esc(m.name)+(m.status==='pending'?' — новый телефон':' — сброс кода')).join('; ')}</span><button class="btn pri" id="rqGo">Открыть «Доступ»</button>`;
+ const g=$('#rqGo');if(g)g.onclick=()=>$('#tabs [data-t=acc]').click()}
+function renderAcc(){const l=memList();
+ $('#accList').innerHTML=l.map(m=>{const me=m.uid===UID,rq=m.status==='pending'||m.reset;const st=m.reset&&m.status==='active'?'reset':m.status;
+  let acts='';if(me)acts=`<button class="btn" data-a="pin">Сменить мой код</button><button class="btn" data-a="out">Выйти</button>`;
+  else if(m.status==='pending')acts=`<button class="btn pri" data-a="ok">Одобрить</button><button class="btn dng" data-a="block">Отклонить</button>`;
+  else if(m.status==='blocked')acts=`<button class="btn" data-a="open">Открыть доступ</button>`;
+  else acts=`<button class="btn ${m.reset||m.status==='locked'?'pri':''}" data-a="reset">Сбросить код${m.reset?' (запрошено)':''}</button><button class="btn" data-a="rename">Профиль</button><button class="btn dng" data-a="block">Закрыть доступ</button>`;
+  return `<div class="ac ${rq?'rq':''} ${m.status==='blocked'?'bl':''}" data-u="${esc(m.uid)}"><h4>${esc(m.name)} ${me?'<span class="sp2 active">это вы</span>':''}<span class="sp2 ${st}">${st==='reset'?'просит сброс кода':STL[m.status]||m.status}</span></h4>
+   <div class="meta">${esc(m.dev||'')}${m.seen?' · вход '+tStr(m.seen):''}${m.fails?' · ошибок кода: '+m.fails:''}</div>${m.act?`<div class="meta">${esc(m.act.by)}: ${esc(m.act.txt)} · ${tStr(m.act.ts)}</div>`:''}<div class="acts">${acts}</div></div>`}).join('')||'<div class="empty">Пользователей нет</div>'}
+let qU='';
+$('#accList').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const u=b.closest('[data-u]').dataset.u,m=MEMBERS[u],a=b.dataset.a;
+ if(a==='out')return location.reload();
+ if(a==='pin')return $('#pPin').click();
+ if(a==='ok'||a==='rename'){qU=u;$('#qTitle').textContent=a==='ok'?'Одобрить доступ':'Профиль пользователя';$('#qInfo').textContent=a==='ok'?`Телефон (${m.dev||'?'}) просит доступ под именем «${m.name}». Выберите, чей это профиль. Одобряйте только тех, кого знаете лично.`:'Выберите профиль, к которому привязан этот телефон.';
+  sortT();const names=[...new Set([m.name,...S.techs])];$('#qName').innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join('');$('#qName').value=m.name;show('#ovQ');return}
+ if(a==='block')return ask(m.status==='pending'?'Отклонить запрос?':'Закрыть доступ?',`${m.name} (${m.dev||''}) — телефон сразу потеряет доступ к программе и покажет чёрный экран. Вернуть доступ можно кнопкой «Открыть доступ».`,null,async()=>{try{await db.doc('members/'+u).update({status:'blocked',reset:false,act:actStamp(`закрыл доступ: ${m.name}`)});toast('Доступ закрыт: '+m.name)}catch(e){toast('Не удалось — нет связи',1)}});
+ if(a==='open')return ask('Открыть доступ?',`${m.name} снова сможет входить со своим кодом.`,null,async()=>{try{await db.doc('members/'+u).update({status:'active',fails:0,act:actStamp(`открыл доступ: ${m.name}`)});toast('Доступ открыт')}catch(e){toast('Не удалось',1)}});
+ if(a==='reset')return ask('Сбросить код?',`Убедитесь, что это действительно ${m.name} (позвоните или спросите лично). После сброса он задаст новый код на своём телефоне.`,null,async()=>{try{await db.doc('pins/'+u).delete();await db.doc('members/'+u).update({status:'active',fails:0,reset:false,act:actStamp(`сбросил код: ${m.name}`)});toast('Код сброшен')}catch(e){toast('Не удалось',1)}});
+});
+$('#qForm').addEventListener('submit',async e=>{e.preventDefault();const m=MEMBERS[qU],n=$('#qName').value;
+ try{const upd={name:n,act:actStamp(m.status==='pending'?`одобрил доступ: ${n} (${m.dev||''})`:`изменил профиль телефона: ${m.name} → ${n}`)};if(m.status==='pending')upd.status='active';
+  await db.doc('members/'+qU).update(upd);if(!S.techs.includes(n)){S.techs.push(n);saveTechs()}hide('#ovQ');toast(m.status==='pending'?'Доступ одобрен: '+n:'Профиль изменён')}catch(err){toast('Не удалось — нет связи',1)}});
+
 }
 </script>
 </body>
