@@ -14,7 +14,7 @@
 <title>Наработка флота H215</title>
 <script>try{var th=localStorage.getItem("h215_theme")||"dark";document.documentElement.dataset.theme=th;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: рабочий, точный, спокойный — как кабина на эшелоне
    IDEA: страница ведёт себя как дисплей ECAM: сверху сообщения (E/WD), ниже — «системные страницы» бортов
@@ -64,6 +64,7 @@ body.locked header,body.locked main,body.locked #fab{display:none!important}
   <h1 id="gTitle">Наработка флота H215</h1>
   <div class="gsp" id="gSpin"></div>
   <div id="gMsg">Подключение…</div>
+  <div id="gT" style="font-size:12px;color:var(--dim);opacity:.7"></div>
   <div class="dots hid" id="gDots"><i></i><i></i><i></i><i></i></div>
   <div class="kp hid" id="gKp"><button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button><button>8</button><button>9</button><button class="tx" id="gForgot">Забыли код?</button><button>0</button><button class="tx" id="gDelK" aria-label="Стереть">⌫</button></div>
   <form id="gName" class="hid"><input class="inp" id="gNameIn" placeholder="Фамилия И.О." maxlength="60" autocomplete="off"><button class="btn pri">Продолжить</button></form>
@@ -964,8 +965,8 @@ $('#cForm').addEventListener('submit',e=>{e.preventDefault();hide('#ovC');if(cCb
 let tt;function toast(m,err,ms){const t=$('#toast');t.textContent=m;t.className='on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',ms||2600)}
 
 // --- data ---
-function renderData(){$('#arcInfo').textContent=ARC_OK?`Архив загружен: ${ARCH.length} записей по 16 бортам. Повторная загрузка заменит его.`:'Архив ещё не загружен. Загрузите файл arhiv_H215.json, который прислал Claude (нужен интернет, делается один раз).';const n=ents().length,p=Object.values(S.entries).filter(e=>e.p).length;
- $('#dInfo').textContent=`Новых записей: ${n}. Архив из Excel: ${ARCH.length} записей. Хранение: ${db?'общая база Firebase (видят все техники; без интернета записи копятся на телефоне и уходят при связи)':'только этот телефон — база не подключена'}${p?` · не отправлено в облако: ${p}`:''}.`}
+function renderData(){$('#dInfo').dataset.t=TM.join(' · ');$('#arcInfo').textContent=ARC_OK?`Архив загружен: ${ARCH.length} записей по 16 бортам. Повторная загрузка заменит его.`:'Архив ещё не загружен. Загрузите файл arhiv_H215.json, который прислал Claude (нужен интернет, делается один раз).';const n=ents().length,p=Object.values(S.entries).filter(e=>e.p).length;
+ $('#dInfo').textContent=`Время загрузки: ${TM.join(' · ')}. Новых записей: ${n}. Архив из Excel: ${ARCH.length} записей. Хранение: ${db?'общая база Firebase (видят все техники; без интернета записи копятся на телефоне и уходят при связи)':'только этот телефон — база не подключена'}${p?` · не отправлено в облако: ${p}`:''}.`}
 async function saveFile(name,text,mime){try{if(dl){await dl.save({filename:name,data:text});toast('Файл сохранён');return}}catch(e){if(e&&e.code==='declined')return;}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:mime}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){toast('Сохранение файла недоступно здесь',1)}}
 $('#bExp').addEventListener('click',()=>saveFile('narabotka_H215_'+today()+'.json',JSON.stringify({v:3,entries:Object.values(S.entries).map(clean),techs:S.techs,mx:S.mx,st:S.st,oil:S.oil,people:S.people,marks:S.marks,btags:S.btags},null,1),'application/json'));
@@ -1032,6 +1033,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.
 
 async function wipe(){try{localStorage.clear()}catch(e){}try{if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}S.entries={};document.body.classList.add('locked');$('#gate').classList.add('hid');BLK()}
 
+// --- timing ---
+const T0=performance.now(),TM=[];
+function mark(n){TM.push(n+' '+((performance.now()-T0)/1000).toFixed(1)+'с');const g=$('#gT');if(g)g.textContent=TM.join(' · ')}
 // --- gate ---
 let gs='',buf='',first='',PIN=null,BOOT=false,lf=0;
 const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
@@ -1068,7 +1072,7 @@ function decide(){if(unlocked){if(!MEM||MEM.status!=='active'){if(MEM&&MEM.statu
  if(MEM.status==='pending'){gUI('pending','Запрос доступа отправлен ('+MEM.name+'). Попросите любого пользователя программы открыть вкладку «Доступ» и одобрить ваш телефон.');return}
  if(MEM.status==='locked'){gUI('locked','Код заблокирован после 5 неверных попыток. Попросите другого пользователя открыть вкладку «Доступ» и нажать «Сбросить код».');return}
  if(MEM.status==='active'){if(MEM.reset&&gs!=='enter'){gUI('resetwait','Ожидается сброс кода другим пользователем…');return}if(gs!=='enter')gUI('enter','Введите код')}}
-function unlock(){if(unlocked)return;unlocked=true;ME=MEM.name;NOTE=Date.now();paintMe();document.body.classList.remove('locked');$('#gate').classList.add('hid');startData();render()}
+function unlock(){if(unlocked)return;unlocked=true;mark('вход по коду');ME=MEM.name;NOTE=Date.now();paintMe();document.body.classList.remove('locked');$('#gate').classList.add('hid');startData();render()}
 
 // --- Firebase ---
 let FS=null,fail=()=>{};
@@ -1079,15 +1083,17 @@ let FS=null,fail=()=>{};
  const C=window.FB_CONFIG;
  if(!window.firebase||!C||!C.apiKey||/ВСТАВ/.test(C.apiKey)){gUI('load','База не настроена: в config.js нет конфигурации Firebase.',1);$('#gSpin').classList.add('hid');return}
  try{firebase.initializeApp(C)}catch(e){}
- const fs=firebase.firestore();try{await fs.clearPersistence()}catch(e){}
+ const fs=firebase.firestore();
+ try{if(!localStorage.getItem('h215_cp')){await Promise.race([fs.clearPersistence(),new Promise(r=>setTimeout(r,1500))]);localStorage.setItem('h215_cp','1')}}catch(e){}
+ mark('SDK');
  FS=fs;db=fs;paintSync();
  fail=err=>{if(err&&err.code==='permission-denied'&&unlocked){location.reload();return}syncErr='ОШИБКА БАЗЫ';paintSync()};
  firebase.auth().onAuthStateChanged(async u=>{if(!u){firebase.auth().signInAnonymously().catch(()=>gUI('load','Не удалось подключиться. Проверьте интернет.',1));return}
-  if(UID)return;UID=u.uid;
-  try{const b=await fs.doc('meta/boot').get();BOOT=b.exists}catch(e){BOOT=true}
-  try{const p=await fs.doc('pins/'+UID).get();PIN=p.exists?p.data():null}catch(e){PIN=null}
-  fs.doc('pins/'+UID).onSnapshot(s=>{PIN=s.exists?s.data():null;if(!PIN&&MEM&&MEM.status==='active'&&!unlocked&&gs==='resetwait')gUI('set1','Код сброшен. Придумайте новый код из 4 цифр');else if(!PIN&&unlocked){}},()=>{});
-  fs.doc('members/'+UID).onSnapshot(s=>{MEM=s.exists?s.data():null;decide()},err=>{if(err&&err.code==='permission-denied')wipe()});
+  if(UID)return;UID=u.uid;mark('вход');
+  let gB=false,gP=false,gM=false;const ready=()=>gB&&gP&&gM;
+  fs.doc('meta/boot').get().then(b=>{BOOT=b.exists}).catch(()=>{BOOT=true}).then(()=>{gB=true;if(ready()){mark('база');decide()}});
+  fs.doc('pins/'+UID).onSnapshot(s=>{PIN=s.exists?s.data():null;if(!gP){gP=true;if(ready()){mark('база');decide()}return}if(!PIN&&MEM&&MEM.status==='active'&&!unlocked&&gs==='resetwait')gUI('set1','Код сброшен. Придумайте новый код из 4 цифр');else if(!PIN&&unlocked){}},()=>{});
+  fs.doc('members/'+UID).onSnapshot(s=>{MEM=s.exists?s.data():null;if(!gM){gM=true;if(ready()){mark('база');decide()}return}if(ready())decide()},err=>{if(err&&err.code==='permission-denied')wipe()});
  });
 })();
 function startData(){const fs=FS;
@@ -1106,7 +1112,7 @@ function startData(){const fs=FS;
   fs.collection('mx').onSnapshot(snap=>{snap.docs.forEach(s=>{S.mx[s.id]={...s.data()}});render()},fail);
   fs.collection('archive').onSnapshot(snap=>{const d={};snap.docs.forEach(s=>d[s.id]=s.data());if(!d.meta){ARC_OK=false;rebuildBase();render();return}
    const boards=[];for(let n=1;n<=16;n++){if(!d['b'+n])return;let r=[];try{r=JSON.parse(d['b'+n].j)}catch(e){return}boards.push({n,sn:d.meta.sn[n-1],mfg:d.meta.mfg[n-1],r})}
-   BASE={boards,mx:d.meta.mx,oil:d.meta.oil};ARC_OK=true;rebuildBase();render()},fail);
+   BASE={boards,mx:d.meta.mx,oil:d.meta.oil};const first=!ARC_OK;ARC_OK=true;rebuildBase();render();if(first)mark('архив')},fail);
 }
 
 // --- access tab ---
